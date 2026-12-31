@@ -10,6 +10,12 @@ def test_live_needs_no_database(client):
     assert response.json()["status"] == "ok"
 
 
+def test_health_answers_any_host_header(client):
+    # The ALB health check sends the task IP as Host; it is not in ALLOWED_HOSTS.
+    assert client.get("/health/live", HTTP_HOST="10.20.11.7:8001").status_code == 200
+    assert client.get("/api/auth/me", HTTP_HOST="10.20.11.7:8001").status_code == 400
+
+
 @pytest.mark.django_db
 def test_ready_checks_database(client):
     response = client.get("/health/ready")

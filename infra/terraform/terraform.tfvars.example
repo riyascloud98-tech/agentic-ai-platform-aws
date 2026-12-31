@@ -1,0 +1,17 @@
+# cp terraform.tfvars.example terraform.tfvars  (git-ignored), then edit.
+
+region      = "ap-south-1"
+environment = "demo"
+
+# true = cheapest demo layout (no NAT gateway, Fargate Spot, single-AZ DB).
+low_cost = true
+
+# fake | bedrock | anthropic
+llm_provider = "fake"
+
+# Optional: your own domain in a Route 53 hosted zone (enables HTTPS).
+# domain_name     = "supportpilot.example.com"
+# route53_zone_id = "Z0123456789ABCDEFGHIJ"
+
+# Optional: get alarm emails (confirm the subscription mail from AWS).
+# alert_email = "you@example.com"

@@ -31,3 +31,20 @@ def ready(request):
             checks["cache"] = "error"
     healthy = all(value == "ok" for value in checks.values())
     return JsonResponse({"status": "ok" if healthy else "degraded", **checks}, status=200 if healthy else 503)
+
+
+class HealthCheckMiddleware:
+    """Answer /health/* before any Host-header check.
+
+    ALB target health checks and ECS container checks send the task's IP as
+    the Host header, which is not (and should not be) in ALLOWED_HOSTS."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if request.path == "/health/live":
+            return live(request)
+        if request.path == "/health/ready":
+            return ready(request)
+        return self.get_response(request)

@@ -2,7 +2,7 @@
 
 A complete, runnable reference app for an **AI agent in production**: a customer-support assistant that searches a knowledge base, calls tools, streams its answers, and **asks a person before it does anything risky**.
 
-Clone it and run it on your laptop in two commands, with no API key and no cost. Then deploy the same containers to AWS with Terraform (coming in the next stage of this repo).
+Clone it and run it on your laptop in two commands, with no API key and no cost. Then deploy the same containers to your own AWS account with one script and Terraform ([deploy guide](docs/deploy-aws.md)).
 
 > **SupportPilot** is a demo for a fictional outdoor-gear shop, *Northwind Outdoor Gear*. Every name, order and article in it is made up.
 
@@ -30,9 +30,8 @@ flowchart LR
     U[Browser] -->|HTTPS| ALB[Public load balancer]
     ALB -->|/ | WEB[Web app<br/>React + nginx :3000]
     ALB -->|/api/*| INT[Internal API<br/>Django :8001]
-    P[Partner system] -->|HTTPS + keys| GW[API Gateway<br/>usage plan, throttling]
-    GW -->|VPC link| IALB[Internal load balancer]
-    IALB --> EXT[External API<br/>Django :8000]
+    P[Partner system] -->|HTTPS + keys| GW[API Gateway<br/>throttling, access logs]
+    GW -->|VPC link + Cloud Map| EXT[External API<br/>Django :8000]
     INT & EXT --> DB[(PostgreSQL)]
     INT --> C[(Valkey<br/>rate limits)]
     INT & WK --> S3[(S3<br/>documents)]
@@ -40,18 +39,28 @@ flowchart LR
     INT & EXT -->|tools loop| LLM{{Claude<br/>API or Bedrock}}
 ```
 
-| Part | Local (`docker compose`) | AWS (Terraform, next stage) |
+| Part | Local (`docker compose`) | AWS ([`infra/terraform`](infra/terraform)) |
 |---|---|---|
 | Web app | `web` (nginx) | ECS Fargate service |
 | Internal API | `api-internal` | ECS service behind the public ALB (`/api/*`) |
-| External API | `api-external` | ECS service behind an internal ALB, reached through API Gateway + VPC link |
+| External API | `api-external` | ECS service reached through API Gateway HTTP API + VPC link + Cloud Map (no second load balancer) |
 | Worker | `worker` | ECS service, no load balancer |
-| Database | `postgres` | Aurora PostgreSQL |
-| Cache | `valkey` | ElastiCache for Valkey |
-| Documents | a Docker volume | S3 (encrypted, private) |
-| Front door | `edge` nginx on :8080 (ALB) and :8090 (API Gateway) | ALB + API Gateway |
-| Secrets | `.env` | Secrets Manager, injected by ECS |
-| Logs | `docker compose logs` | CloudWatch Logs |
+| Database | `postgres` | RDS PostgreSQL 16 (password managed by RDS) |
+| Cache | `valkey` | ElastiCache for Valkey (optional, `enable_cache`) |
+| Documents | a Docker volume | S3 (encrypted, private, TLS only) |
+| Front door | `edge` nginx on :8080 (ALB) and :8090 (API Gateway) | ALB + API Gateway, optional custom domain with ACM |
+| Secrets | `.env` | Secrets Manager, injected by ECS (never in Terraform state) |
+| Logs and alerts | `docker compose logs` | CloudWatch Logs, alarms, SNS email |
+
+## Deploy to AWS
+
+```bash
+cp infra/terraform/terraform.tfvars.example infra/terraform/terraform.tfvars
+./scripts/deploy.sh      # builds, pushes to ECR, applies Terraform, waits for ECS
+./scripts/destroy.sh     # removes everything
+```
+
+The default **low-cost mode** runs at about **US$2–2.5 a day**. It uses no NAT gateway, Fargate Spot and a single-AZ database. The [deploy guide](docs/deploy-aws.md) covers costs, Bedrock, custom domains and destroying.
 
 ### How a chat turn works
 
@@ -139,12 +148,15 @@ backend/                     Django 6 + Django REST framework
 frontend/                    React 19 + TypeScript + Vite, served by nginx (non-root)
 edge/nginx.conf              local stand-in for the ALB and API Gateway
 docker-compose.yml           the whole stack
+infra/terraform/             AWS: VPC, ECS, RDS, S3, ALB, API Gateway, IAM, alarms
+scripts/                     deploy.sh / destroy.sh
+docs/deploy-aws.md           AWS deploy guide
 ```
 
 ## Tests
 
 ```bash
-docker compose run --rm tests        # 25 tests against a real PostgreSQL
+docker compose run --rm tests        # 26 tests against a real PostgreSQL
 ```
 
 The tests cover login and roles, tenant isolation, upload → ingest → search, the full agent loop, the refund approval flow through the worker, partner API key auth (bad, revoked, JWT not accepted), rate limiting, tool-input validation and the fallback replay rules.
@@ -158,12 +170,13 @@ The tests cover login and roles, tenant isolation, upload → ingest → search,
 - The system prompt tells the model that help articles and tool results are data, not instructions. Risky actions (refunds) need a person anyway.
 - Uploads: `.md` / `.txt` only, UTF-8, 1 MB max. Storage keys can't escape the media folder.
 - The containers run as non-root users. The web app sends a strict Content-Security-Policy, and replies are rendered as React elements, never as raw HTML.
-- `/health/live` never touches the database, so a slow database doesn't make the load balancer kill healthy tasks.
+- `/health/live` never touches the database, so a slow database doesn't make the load balancer kill healthy tasks. Health checks answer whatever the `Host` header is (load balancers probe by IP); every other path still checks `ALLOWED_HOSTS`.
+- AWS: each task gets its own IAM role with only what it uses (its S3 prefix, specific Bedrock inference profiles). The trust policies carry confused-deputy conditions. ECR tags are immutable, and egress is limited to HTTPS plus the database. The Terraform passes a Trivy scan, and each accepted finding is annotated in the code with the reason.
 
 ## Roadmap
 
 - [x] Stage 1: the app, local stack, tests
-- [ ] Stage 2: Terraform for AWS (VPC, ECS Fargate, Aurora, Valkey, S3, ALB, API Gateway + VPC link, Secrets Manager, CloudWatch alarms), with a low-cost mode and a destroy guide
+- [x] Stage 2: Terraform for AWS (VPC, ECS Fargate, RDS PostgreSQL, optional Valkey, S3, ALB, API Gateway + VPC link, Secrets Manager, CloudWatch alarms), with a low-cost mode and a destroy guide
 - [ ] Stage 3: CI/CD (GitHub Actions: tests, image build, deploy)
 
 ## License
