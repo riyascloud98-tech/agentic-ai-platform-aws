@@ -23,7 +23,7 @@ Deploys are manual on purpose: the stack costs money while it runs, so you deplo
 
 There are **no AWS keys in GitHub**:
 1. The deploy job asks GitHub for a short-lived OIDC token (`id-token: write`, only in that job).
-2. AWS trusts the token only if it comes from **this repository and the `aws-demo` environment**: `repo:<owner>/<repo>:environment:aws-demo`. A fork, another repo, or a job outside the environment gets nothing.
+2. AWS trusts the token only if it comes from **this repository and the `aws-demo` environment**: `repo:<owner>/<repo>:environment:aws-demo`, or with immutable subjects `repo:<owner>@<owner-id>/<repo>@<repo-id>:environment:aws-demo` (a deleted and re-created repo with the same name doesn't match). A fork, another repo, or a job outside the environment gets nothing.
 3. The `aws-demo` environment has **required reviewers** and allows only `main`, so every deploy needs a person to approve it.
 
 The deploy role (`infra/bootstrap/deploy_policy.tf`) has no admin policy and no `service:*` actions. It lists the calls Terraform and the scripts make:
@@ -42,6 +42,9 @@ You need the AWS CLI signed in to your AWS account as an administrator for this 
 ```bash
 cd infra/bootstrap
 cp terraform.tfvars.example terraform.tfvars   # set github_repository = "<you>/agentic-ai-platform-aws"
+# Newer repos use immutable OIDC subjects (owner and repo IDs in the token). Check yours:
+gh api repos/<you>/agentic-ai-platform-aws/actions/oidc/customization/sub --jq .sub_claim_prefix
+# If it shows repo:<you>@<id>/agentic-ai-platform-aws@<id>, set github_oidc_sub_prefix to that value.
 terraform init
 terraform apply
 ```

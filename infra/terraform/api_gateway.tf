@@ -23,8 +23,10 @@ resource "aws_service_discovery_service" "api_external" {
     }
   }
 
-  # ECS registers only tasks whose container health check passes.
-  health_check_custom_config {}
+  # No health_check_custom_config block: its only setting is deprecated, and
+  # the empty block makes the AWS provider replace this service on every
+  # apply (which fails while tasks are registered). ECS still deregisters
+  # tasks that stop or fail their container health check.
 }
 
 resource "aws_apigatewayv2_api" "partner" {

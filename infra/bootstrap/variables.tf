@@ -26,6 +26,21 @@ variable "github_repository" {
   }
 }
 
+variable "github_oidc_sub_prefix" {
+  description = <<-EOT
+    Start of the OIDC "sub" claim GitHub sends for the repo. Empty = repo:<github_repository>.
+    Repos with immutable subjects (owner and repo IDs in the claim) need the exact value:
+      gh api repos/<owner>/<repo>/actions/oidc/customization/sub --jq .sub_claim_prefix
+  EOT
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = var.github_oidc_sub_prefix == "" || startswith(var.github_oidc_sub_prefix, "repo:")
+    error_message = "Starts with repo:, e.g. repo:octocat@123/hello@456."
+  }
+}
+
 variable "github_environment" {
   description = "GitHub Environment the deploy jobs run in. Only jobs in it can assume the deploy role; give it required reviewers."
   type        = string

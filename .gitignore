@@ -15,4 +15,5 @@ frontend/dist/
 !*.tfvars.example
 override.tf
 *_override.tf
+*.tfplan
 .DS_Store

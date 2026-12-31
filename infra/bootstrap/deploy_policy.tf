@@ -240,6 +240,8 @@ data "aws_iam_policy_document" "deploy_compute" {
     sid = "PartnerApiGateway"
     actions = [
       "apigateway:POST", "apigateway:PUT", "apigateway:PATCH", "apigateway:DELETE",
+      # Checked separately when a VPC link or stage is created with tags.
+      "apigateway:TagResource", "apigateway:UntagResource",
     ]
     resources = [
       "arn:aws:apigateway:${var.region}::/apis", "arn:aws:apigateway:${var.region}::/apis/*",

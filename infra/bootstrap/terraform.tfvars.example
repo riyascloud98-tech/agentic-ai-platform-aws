@@ -3,6 +3,10 @@
 region            = "ap-south-1"
 github_repository = "your-github-user/agentic-ai-platform-aws"
 
+# If the repo uses immutable OIDC subjects (newer repos do), copy the prefix from:
+#   gh api repos/<owner>/<repo>/actions/oidc/customization/sub --jq .sub_claim_prefix
+# github_oidc_sub_prefix = "repo:your-github-user@1234567/agentic-ai-platform-aws@7654321"
+
 # The GitHub Environment the deploy jobs use (create it with required reviewers).
 github_environment = "aws-demo"
 
