@@ -1,5 +1,7 @@
 # Agentic AI Platform on AWS: SupportPilot
 
+[![CI](https://github.com/riyascloud98-tech/agentic-ai-platform-aws/actions/workflows/ci.yml/badge.svg)](https://github.com/riyascloud98-tech/agentic-ai-platform-aws/actions/workflows/ci.yml)
+
 A complete, runnable reference app for an **AI agent in production**: a customer-support assistant that searches a knowledge base, calls tools, streams its answers, and **asks a person before it does anything risky**.
 
 Clone it and run it on your laptop in two commands, with no API key and no cost. Then deploy the same containers to your own AWS account with one script and Terraform ([deploy guide](docs/deploy-aws.md)).
@@ -61,6 +63,13 @@ cp infra/terraform/terraform.tfvars.example infra/terraform/terraform.tfvars
 ```
 
 The default **low-cost mode** runs at about **US$2–2.5 a day**. It uses no NAT gateway, Fargate Spot and a single-AZ database. The [deploy guide](docs/deploy-aws.md) covers costs, Bedrock, custom domains and destroying.
+
+## CI/CD
+
+GitHub Actions ([setup guide](docs/ci-cd.md)):
+- **CI** runs on every pull request: lint, 26 tests on PostgreSQL, the frontend build, image builds, Terraform validate, a Trivy scan and shellcheck.
+- **Deploy** is started by hand. It runs CI again and **waits for an approval**, then deploys with the same `deploy.sh`.
+- **Sign-in:** the deploy signs in to AWS with **OIDC** (no AWS keys in GitHub). The deploy role has no admin rights and can only create roles that carry a permissions boundary.
 
 ### How a chat turn works
 
@@ -149,8 +158,10 @@ frontend/                    React 19 + TypeScript + Vite, served by nginx (non-
 edge/nginx.conf              local stand-in for the ALB and API Gateway
 docker-compose.yml           the whole stack
 infra/terraform/             AWS: VPC, ECS, RDS, S3, ALB, API Gateway, IAM, alarms
-scripts/                     deploy.sh / destroy.sh
-docs/deploy-aws.md           AWS deploy guide
+infra/bootstrap/             one-time CI setup: state bucket, GitHub OIDC, deploy role, boundary
+scripts/                     deploy.sh / destroy.sh (used locally and by CI)
+.github/workflows/           ci.yml, deploy.yml, destroy.yml
+docs/                        deploy-aws.md, ci-cd.md
 ```
 
 ## Tests
@@ -177,7 +188,7 @@ The tests cover login and roles, tenant isolation, upload → ingest → search,
 
 - [x] Stage 1: the app, local stack, tests
 - [x] Stage 2: Terraform for AWS (VPC, ECS Fargate, RDS PostgreSQL, optional Valkey, S3, ALB, API Gateway + VPC link, Secrets Manager, CloudWatch alarms), with a low-cost mode and a destroy guide
-- [ ] Stage 3: CI/CD (GitHub Actions: tests, image build, deploy)
+- [x] Stage 3: CI/CD (GitHub Actions: tests, image build, Terraform checks, approved deploys with OIDC)
 
 ## License
 

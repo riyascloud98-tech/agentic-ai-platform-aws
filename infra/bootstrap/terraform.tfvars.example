@@ -1,0 +1,13 @@
+# cp terraform.tfvars.example terraform.tfvars  (git-ignored), then edit.
+
+region            = "ap-south-1"
+github_repository = "your-github-user/agentic-ai-platform-aws"
+
+# The GitHub Environment the deploy jobs use (create it with required reviewers).
+github_environment = "aws-demo"
+
+# false if this AWS account already has the GitHub OIDC provider.
+create_github_oidc_provider = true
+
+# Only with a custom domain: the hosted zone the main stack writes to.
+# route53_zone_id = "Z0123456789ABCDEFGHIJ"

@@ -181,3 +181,9 @@ variable "easy_destroy" {
   type        = bool
   default     = true
 }
+
+variable "iam_permissions_boundary_arn" {
+  description = "Permissions boundary for the ECS roles. The GitHub deploy sets it (infra/bootstrap); leave empty for a local deploy."
+  type        = string
+  default     = ""
+}

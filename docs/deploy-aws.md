@@ -155,4 +155,4 @@ Check the AWS Billing console a day later to confirm nothing is still running.
 
 - **State:** for a team, keep Terraform state in S3 (`infra/terraform/backend.tf.example`).
 - **Production layout:** `low_cost = false` gives private subnets with a NAT gateway, on-demand Fargate, a Multi-AZ database and Container Insights. Add `enable_cache = true` and `api_internal_max_count = 3`.
-- **CI/CD:** GitHub Actions that test, build and deploy on every merge (stage 3 of this repo).
+- **CI/CD:** deploy from GitHub Actions with an approval step and no stored AWS keys: [ci-cd.md](ci-cd.md).

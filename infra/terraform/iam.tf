@@ -32,6 +32,8 @@ data "aws_iam_policy_document" "ecs_tasks_trust" {
 resource "aws_iam_role" "execution" {
   name               = "${local.name}-ecs-execution"
   assume_role_policy = data.aws_iam_policy_document.ecs_tasks_trust.json
+  # Set by the GitHub deploy (infra/bootstrap); empty when you deploy locally.
+  permissions_boundary = var.iam_permissions_boundary_arn == "" ? null : var.iam_permissions_boundary_arn
 }
 
 # AWS managed: ECR pull + CloudWatch Logs for the awslogs driver.
@@ -106,6 +108,8 @@ data "aws_iam_policy_document" "bedrock" {
 resource "aws_iam_role" "app" {
   name               = "${local.name}-app-task"
   assume_role_policy = data.aws_iam_policy_document.ecs_tasks_trust.json
+  # Set by the GitHub deploy (infra/bootstrap); empty when you deploy locally.
+  permissions_boundary = var.iam_permissions_boundary_arn == "" ? null : var.iam_permissions_boundary_arn
 }
 
 # Baseline from IAM Policy Autopilot (static analysis of apps/knowledge/storage.py),
@@ -138,6 +142,8 @@ resource "aws_iam_role_policy" "app_bedrock" {
 resource "aws_iam_role" "external" {
   name               = "${local.name}-external-task"
   assume_role_policy = data.aws_iam_policy_document.ecs_tasks_trust.json
+  # Set by the GitHub deploy (infra/bootstrap); empty when you deploy locally.
+  permissions_boundary = var.iam_permissions_boundary_arn == "" ? null : var.iam_permissions_boundary_arn
 }
 
 resource "aws_iam_role_policy" "external_bedrock" {

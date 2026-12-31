@@ -6,10 +6,14 @@
 #   ./scripts/deploy.sh -auto-approve   # extra arguments go to terraform apply
 #
 # Needs: AWS CLI v2 signed in to your account, Terraform >= 1.11, Docker.
+# Remote state: set TF_STATE_BUCKET (see scripts/tf-init.sh). GitHub Actions
+# runs this same script (.github/workflows/deploy.yml).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TF="$ROOT/infra/terraform"
+# shellcheck source=scripts/tf-init.sh
+. "$ROOT/scripts/tf-init.sh"
 
 tfvalue() { echo "$1" | terraform -chdir="$TF" console | tr -d '"\r'; }
 
@@ -21,7 +25,7 @@ if [ -z "${IMAGE_TAG:-}" ] && ! git -C "$ROOT" diff --quiet HEAD -- backend fron
 fi
 
 echo "==> 1/4 terraform init"
-terraform -chdir="$TF" init -input=false
+tf_init "$TF"
 
 echo "==> 2/4 container registries"
 terraform -chdir="$TF" apply -input=false -target='aws_ecr_repository.this' -target='aws_ecr_lifecycle_policy.this' "$@"

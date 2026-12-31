@@ -13,4 +13,6 @@ frontend/dist/
 .terraform/
 *.tfvars
 !*.tfvars.example
+override.tf
+*_override.tf
 .DS_Store

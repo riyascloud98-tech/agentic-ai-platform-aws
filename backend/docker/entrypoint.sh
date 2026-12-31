@@ -13,14 +13,14 @@ case "${SERVICE_ROLE:-internal}" in
       python manage.py seed_demo
     fi
     exec gunicorn supportpilot.wsgi:application \
-      --bind 0.0.0.0:${PORT:-8001} --worker-class gthread \
-      --workers ${GUNICORN_WORKERS:-2} --threads ${GUNICORN_THREADS:-8} \
+      --bind 0.0.0.0:"${PORT:-8001}" --worker-class gthread \
+      --workers "${GUNICORN_WORKERS:-2}" --threads "${GUNICORN_THREADS:-8}" \
       --timeout 300 --graceful-timeout 30 --access-logfile -
     ;;
   external)
     exec gunicorn supportpilot.wsgi:application \
-      --bind 0.0.0.0:${PORT:-8000} --worker-class gthread \
-      --workers ${GUNICORN_WORKERS:-2} --threads ${GUNICORN_THREADS:-4} \
+      --bind 0.0.0.0:"${PORT:-8000}" --worker-class gthread \
+      --workers "${GUNICORN_WORKERS:-2}" --threads "${GUNICORN_THREADS:-4}" \
       --timeout 300 --graceful-timeout 30 --access-logfile -
     ;;
   worker)
